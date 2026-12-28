@@ -339,11 +339,11 @@ impl WrapperSpace for PanelSpace {
             let p = &mut self.popups[i];
             let positioner: &sctk::shell::xdg::XdgPositioner = &p.popup.positioner;
 
+            // Without reposition support no configure follows, and a popup
+            // left waiting for one would never be drawn again.
             if positioner.version() >= 3 {
                 p.popup.c_popup.reposition(positioner, token);
-            }
-            p.popup.state = Some(WrapperPopupState::WaitConfigure);
-            if positioner.version() >= 3 {
+                p.popup.state = Some(WrapperPopupState::WaitConfigure);
                 popup.send_repositioned(token);
             }
         }
