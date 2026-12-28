@@ -20,7 +20,7 @@ use smithay::wayland::viewporter::ViewporterState;
 
 use cosmic_protocols::panel_applet::v1::server::cosmic_panel_applet_manager_v1::CosmicPanelAppletManagerV1;
 
-use crate::iced::elements::target::SpaceTarget;
+use crate::elements::target::SpaceTarget;
 use crate::xdg_shell_wrapper::client_state::ClientSeat;
 use crate::xdg_shell_wrapper::server::handlers::cosmic_corner_radius::CornerRadiusState;
 use crate::xdg_shell_wrapper::shared_state::GlobalState;

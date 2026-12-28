@@ -9,8 +9,8 @@ use std::str::FromStr;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use crate::iced::elements::background::BackgroundElement;
-use crate::iced::elements::{PanelSpaceElement, PopupMappedInternal};
+use crate::elements::background::BackgroundElement;
+use crate::elements::{PanelSpaceElement, PopupMappedInternal};
 use crate::workspaces_dbus::CosmicWorkspaces;
 use crate::xdg_shell_wrapper::client::handlers::overlap::{OverlapNotificationV1, OverlapNotifyV1};
 use crate::xdg_shell_wrapper::client_state::{ClientFocus, FocusStatus};
@@ -32,7 +32,7 @@ use cctk::cosmic_protocols::overlap_notify::v1::client::zcosmic_overlap_notifica
 use cctk::sctk::shell::wlr_layer::Layer;
 use cctk::wayland_client::Connection;
 
-use cosmic::iced::id;
+use crate::elements::Id;
 use cosmic_protocols::corner_radius::v1::client::cosmic_corner_radius_layer_v1::CosmicCornerRadiusLayerV1;
 use freedesktop_desktop_entry::PathSource;
 use launch_pad::process::Process;
@@ -82,7 +82,7 @@ use wayland_protocols_wlr::layer_shell::v1::client::zwlr_layer_shell_v1;
 use cosmic_panel_config::{AutoHide, CosmicPanelBackground, CosmicPanelConfig, PanelAnchor, Side};
 
 use crate::PanelCalloopMsg;
-use crate::iced::elements::CosmicMappedInternal;
+use crate::elements::CosmicMappedInternal;
 
 use super::Spacer;
 use super::layout::OverflowSection;
@@ -270,13 +270,13 @@ pub struct AnimateState {
 
 #[derive(Debug, Clone)]
 pub struct PanelColors {
-    pub theme: cosmic::Theme,
+    pub theme: Arc<cosmic_theme::Theme>,
     pub color_override: Option<[f32; 4]>,
     pub blur_enabled: bool,
 }
 
 impl PanelColors {
-    pub fn new(theme: cosmic::Theme) -> Self {
+    pub fn new(theme: Arc<cosmic_theme::Theme>) -> Self {
         Self { theme, color_override: None, blur_enabled: false }
     }
 
@@ -290,21 +290,21 @@ impl PanelColors {
     }
 
     pub fn bg_color(&self, mut alpha: f32, opaque: bool) -> [f32; 4] {
-        if self.theme.cosmic().frosted_panel && self.blur_enabled {
-            alpha *= self.theme.cosmic().alpha_map.blurred_alpha(self.theme.cosmic().frosted);
+        if self.theme.frosted_panel && self.blur_enabled {
+            alpha *= self.theme.alpha_map.blurred_alpha(self.theme.frosted);
         }
         if opaque {
             alpha = 1.;
         }
 
         self.color_override.unwrap_or_else(|| {
-            let c = self.theme.cosmic().bg_color();
+            let c = self.theme.bg_color();
             [c.red, c.green, c.blue, alpha]
         })
     }
 
     pub fn panel_blur(&self, alpha: f32) -> bool {
-        self.theme.cosmic().frosted_panel && alpha > 0.001
+        self.theme.frosted_panel && alpha > 0.001
     }
 }
 
@@ -324,7 +324,7 @@ impl HoverTrack {
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub enum HoverId {
     Client(ClientId),
-    Overflow(id::Id),
+    Overflow(Id),
 }
 
 #[derive(Debug)]
@@ -404,12 +404,12 @@ pub struct PanelSpace {
     pub additional_gap: i32,
     /// Target gap for the panel on its anchored edge. Logical coordinate space.
     pub anchor_gap: i32,
-    pub left_overflow_button_id: id::Id,
-    pub center_overflow_button_id: id::Id,
-    pub right_overflow_button_id: id::Id,
-    pub left_overflow_popup_id: id::Id,
-    pub center_overflow_popup_id: id::Id,
-    pub right_overflow_popup_id: id::Id,
+    pub left_overflow_button_id: Id,
+    pub center_overflow_button_id: Id,
+    pub right_overflow_button_id: Id,
+    pub left_overflow_popup_id: Id,
+    pub center_overflow_popup_id: Id,
+    pub right_overflow_popup_id: Id,
     pub overflow_popup: Option<(PanelPopup, OverflowSection)>,
     pub remap_attempts: u32,
     pub background_element: Option<BackgroundElement>,
@@ -433,7 +433,7 @@ impl PanelSpace {
     pub fn new(
         config: CosmicPanelConfig,
         shared: &Rc<PanelSharedState>,
-        theme: cosmic::Theme,
+        theme: Arc<cosmic_theme::Theme>,
         s_display: DisplayHandle,
         conn: &Connection,
         qh: &QueueHandle<GlobalState>,
@@ -486,12 +486,12 @@ impl PanelSpace {
             container_length: 0,
             scale_change_retries: 0,
             additional_gap: 0,
-            left_overflow_button_id: id::Id::new(format!("{}-left-overflow-button", name)),
-            center_overflow_button_id: id::Id::new(format!("{}-center-overflow-button", name)),
-            right_overflow_button_id: id::Id::new(format!("{}-right-overflow-button", name)),
-            left_overflow_popup_id: id::Id::new(format!("{}-left-overflow-popup", name)),
-            center_overflow_popup_id: id::Id::new(format!("{}-center-overflow-popup", name)),
-            right_overflow_popup_id: id::Id::new(format!("{}-right-overflow-popup", name)),
+            left_overflow_button_id: Id::new(format!("{}-left-overflow-button", name)),
+            center_overflow_button_id: Id::new(format!("{}-center-overflow-button", name)),
+            right_overflow_button_id: Id::new(format!("{}-right-overflow-button", name)),
+            left_overflow_popup_id: Id::new(format!("{}-left-overflow-popup", name)),
+            center_overflow_popup_id: Id::new(format!("{}-center-overflow-popup", name)),
+            right_overflow_popup_id: Id::new(format!("{}-right-overflow-popup", name)),
             overflow_popup: None,
             remap_attempts: 0,
             background_element: None,
@@ -768,11 +768,15 @@ impl PanelSpace {
         }
     }
 
-    fn border_radius_with_theme(&self, config: &CosmicPanelConfig, theme: &cosmic::Theme) -> u32 {
+    fn border_radius_with_theme(
+        &self,
+        config: &CosmicPanelConfig,
+        theme: &Arc<cosmic_theme::Theme>,
+    ) -> u32 {
         if let Some(radius) = config.border_radius_override {
             return radius;
         }
-        let radius = theme.cosmic().corner_radii.radius_xl[0] as u32;
+        let radius = theme.corner_radii.radius_xl[0] as u32;
         if config.anchor_gap {
             radius
         } else if !config.expand_to_edges {
@@ -791,16 +795,19 @@ impl PanelSpace {
         min_dim.saturating_div(2)
     }
 
-    fn padding_with_theme(&self, config: &CosmicPanelConfig, theme: &cosmic::Theme) -> u32 {
+    fn padding_with_theme(
+        &self,
+        config: &CosmicPanelConfig,
+        theme: &Arc<cosmic_theme::Theme>,
+    ) -> u32 {
         if let Some(padding) = config.padding_override {
             return padding.min(config.max_padding());
         }
         if config.name == "Dock" {
-            let roundness: cosmic::cosmic_theme::Roundness = theme.cosmic().corner_radii.into();
+            let roundness: cosmic_theme::Roundness = theme.corner_radii.into();
             match roundness {
-                cosmic::cosmic_theme::Roundness::Round
-                | cosmic::cosmic_theme::Roundness::SlightlyRound => 4,
-                cosmic::cosmic_theme::Roundness::Square => 0,
+                cosmic_theme::Roundness::Round | cosmic_theme::Roundness::SlightlyRound => 4,
+                cosmic_theme::Roundness::Square => 0,
             }
         } else {
             0
@@ -1366,11 +1373,11 @@ impl PanelSpace {
             self.shared
                 .c_focused_surface
                 .borrow_mut()
-                .retain(|(surface, _, _)| *surface != previous_surface);
+                .retain(|(surface, ..)| *surface != previous_surface);
             self.shared
                 .c_hovered_surface
                 .borrow_mut()
-                .retain(|(surface, _, _)| *surface != previous_surface);
+                .retain(|(surface, ..)| *surface != previous_surface);
         }
 
         let mut config = config.clone();
@@ -1404,7 +1411,7 @@ impl PanelSpace {
 
         self.config = config.clone();
 
-        let c_output = self.output.as_ref().map(|(o, _, _)| o.clone());
+        let c_output = self.output.as_ref().map(|(o, ..)| o.clone());
         self.create_layer_surface(
             &config,
             c_output.as_ref(),
@@ -1889,7 +1896,6 @@ impl PanelSpace {
                 continue;
             };
             b.set_theme(colors.theme.clone());
-            b.force_redraw();
         }
         for e in self
             .overflow_center
@@ -1901,7 +1907,6 @@ impl PanelSpace {
                 continue;
             };
             e.set_theme(colors.theme.clone());
-            e.force_redraw();
         }
         self.colors = colors;
         self.is_dirty = true;
@@ -1987,7 +1992,11 @@ impl PanelSpace {
         positioner.set_offset(offset.x, offset.y);
         if positioner.version() >= 3 {
             if reactive {
-                positioner.set_reactive();
+                // Only compositors with xdg_wm_base 3 or newer know this
+                // request.
+                if positioner.version() >= 3 {
+                    positioner.set_reactive();
+                }
             }
             if let Some(parent_size) = parent_size {
                 positioner.set_parent_size(parent_size.w, parent_size.h);

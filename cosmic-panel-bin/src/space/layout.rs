@@ -1,16 +1,14 @@
 use std::slice::IterMut;
-use std::sync::atomic::AtomicBool;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
-use crate::iced::IcedElement;
-use crate::iced::elements::background::{PanelBorder, background_element};
-use crate::iced::elements::overflow_button::{
-    self, OverflowButton, OverflowButtonElement, overflow_button_element,
+use crate::elements::background::{PanelBorder, background_element};
+use crate::elements::overflow_button::{
+    self, ButtonPadding, OverflowButtonElement, overflow_button_element,
 };
-use crate::iced::elements::overflow_popup::{BORDER_WIDTH, overflow_popup_element};
-use crate::iced::elements::target::SpaceTarget;
-use crate::iced::elements::{CosmicMappedInternal, PanelSpaceElement, PopupMappedInternal};
+use crate::elements::overflow_popup::{BORDER_WIDTH, overflow_popup_element};
+use crate::elements::target::SpaceTarget;
+use crate::elements::{CosmicMappedInternal, PanelSpaceElement, PopupMappedInternal};
 use crate::minimize::MinimizeApplet;
 use crate::space::Alignment;
 use crate::xdg_shell_wrapper::space::Visibility;
@@ -19,7 +17,6 @@ use super::PanelSpace;
 use super::panel_space::{ClientShrinkSize, PanelClient};
 use crate::xdg_shell_wrapper::space::WrapperSpace;
 use anyhow::bail;
-use cosmic::widget::Id;
 use cosmic_panel_config::PanelAnchor;
 use itertools::{Itertools, chain};
 use sctk::shell::WaylandSurface;
@@ -927,11 +924,9 @@ impl PanelSpace {
                 w -= self.config.margin as i32;
             }
             let bg = background_element(
-                Id::new("panel_bg"),
                 w,
                 h,
                 radius,
-                self.shared.loop_handle.clone(),
                 self.colors.theme.clone(),
                 self.space.id(),
                 loc,
@@ -1175,7 +1170,6 @@ impl PanelSpace {
                         },
                         popup_major,
                         popup_cross,
-                        self.shared.loop_handle.clone(),
                         self.colors.theme.clone(),
                         self.space.id(),
                         actual,
@@ -1520,7 +1514,6 @@ impl PanelSpace {
                 },
                 popup_major,
                 popup_cross,
-                self.shared.loop_handle.clone(),
                 self.colors.theme.clone(),
                 self.space.id(),
                 count,
@@ -1555,19 +1548,11 @@ impl PanelSpace {
 
             let icon_size = self.config.size.get_applet_icon_size(true);
             let (h_padding, v_padding) = self.overflow_button_padding();
-            let icon = if self.config.is_horizontal() {
-                "view-more-horizontal-symbolic"
-            } else {
-                "view-more-symbolic"
-            };
             let e = overflow_button_element(
                 id,
-                (0, 0).into(),
                 u16::try_from(icon_size).unwrap_or(32),
-                [v_padding, h_padding].into(),
-                Arc::new(AtomicBool::new(false)),
-                icon.into(),
-                self.shared.loop_handle.clone(),
+                ButtonPadding { vertical: v_padding, horizontal: h_padding },
+                self.config.is_horizontal(),
                 self.colors.theme.clone(),
                 self.space.id(),
             );
@@ -1646,7 +1631,7 @@ impl PanelSpace {
     fn relax_overflow_left(
         &mut self,
         extra_space: u32,
-        left_overflow_button: &mut Option<IcedElement<OverflowButton>>,
+        left_overflow_button: &mut Option<OverflowButtonElement>,
     ) {
         let left = self.clients_left.lock().unwrap();
         let mut clients = self.shrinkable_clients(left.iter());
@@ -1679,7 +1664,7 @@ impl PanelSpace {
     fn relax_overflow_center(
         &mut self,
         extra_space: u32,
-        center_overflow_button: &mut Option<IcedElement<OverflowButton>>,
+        center_overflow_button: &mut Option<OverflowButtonElement>,
     ) {
         let center: MutexGuard<Vec<PanelClient>> = self.clients_center.lock().unwrap();
         let mut clients = self.shrinkable_clients(center.iter());
@@ -1765,7 +1750,7 @@ impl PanelSpace {
     fn relax_overflow_right(
         &mut self,
         extra_space: u32,
-        right_overflow_button: &mut Option<IcedElement<OverflowButton>>,
+        right_overflow_button: &mut Option<OverflowButtonElement>,
     ) {
         let right = self.clients_right.lock().unwrap();
         let mut clients = self.shrinkable_clients(right.iter());

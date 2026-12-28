@@ -19,7 +19,7 @@ use smithay::reexports::wayland_server::protocol::wl_surface::WlSurface as s_WlS
 use smithay::reexports::wayland_server::{self, DisplayHandle};
 use smithay::wayland::shell::xdg::{PopupSurface, PositionerState};
 
-use crate::iced::elements::target::SpaceTarget;
+use crate::elements::target::SpaceTarget;
 use crate::xdg_shell_wrapper::client::handlers::overlap::OverlapNotifyV1;
 use crate::xdg_shell_wrapper::client::handlers::wp_fractional_scaling::FractionalScalingManager;
 use crate::xdg_shell_wrapper::client::handlers::wp_viewporter::ViewporterState;
