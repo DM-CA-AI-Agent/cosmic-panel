@@ -94,6 +94,23 @@ impl RenderElement<GlesRenderer> for PanelRenderElement {
 }
 
 impl PanelSpace {
+    /// Lets applets draw their next frame while the panel is not being drawn.
+    fn send_applet_frames(&self, time: u32) {
+        let Some((_, output, _)) = self.output.as_ref() else {
+            return;
+        };
+        for window in self.space.elements() {
+            if let CosmicMappedInternal::Window(window) = window {
+                window.send_frame(
+                    output,
+                    Duration::from_millis(time as u64),
+                    Some(Duration::from_millis(100)),
+                    |_, _| Some(output.clone()),
+                );
+            }
+        }
+    }
+
     pub(crate) fn render(
         &mut self,
         renderer: &mut GlesRenderer,
@@ -101,10 +118,15 @@ impl PanelSpace {
         throttle: Option<Duration>,
         qh: &QueueHandle<GlobalState>,
     ) -> anyhow::Result<()> {
-        if self.space_event.get().is_some()
-            || ((self.actual_size.w <= 20 || self.actual_size.h <= 20)
-                || (self.dimensions.w <= 20 || self.dimensions.h <= 20))
+        if self.space_event.get().is_some() {
+            return Ok(());
+        }
+        if (self.actual_size.w <= 20 || self.actual_size.h <= 20)
+            || (self.dimensions.w <= 20 || self.dimensions.h <= 20)
         {
+            // Nothing to draw, but applets which show nothing still need
+            // frame callbacks, or they could never draw something again.
+            self.send_applet_frames(time);
             return Ok(());
         }
 
