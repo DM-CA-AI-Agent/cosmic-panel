@@ -3,8 +3,8 @@ use std::mem;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
-use crate::iced::elements::PopupMappedInternal;
-use crate::iced::elements::target::SpaceTarget;
+use crate::elements::target::SpaceTarget;
+use crate::elements::{Id, PopupMappedInternal};
 use crate::xdg_shell_wrapper::client::handlers::overlap::OverlapNotifyV1;
 use crate::xdg_shell_wrapper::client_state::ClientFocus;
 use crate::xdg_shell_wrapper::server_state::ServerPointerFocus;
@@ -19,7 +19,6 @@ use anyhow::bail;
 use calloop::timer::Timer;
 use cctk::wayland_client::protocol::wl_pointer::WlPointer;
 use cctk::wayland_client::protocol::wl_seat;
-use cosmic::iced::id;
 use cosmic_panel_config::{CosmicPanelConfig, CosmicPanelOuput};
 use itertools::izip;
 use sctk::compositor::{CompositorState, Region};
@@ -45,7 +44,7 @@ use smithay::wayland::seat::WaylandFocus;
 use smithay::wayland::shell::xdg::{PopupSurface, PositionerState, SurfaceCachedState};
 use tracing::{error, info};
 
-use crate::iced::elements::{CosmicMappedInternal, PanelSpaceElement};
+use crate::elements::{CosmicMappedInternal, PanelSpaceElement};
 use crate::space::panel_space::AppletAutoClickAnchor;
 
 use super::PanelSpace;
@@ -1106,13 +1105,12 @@ impl WrapperSpace for PanelSpace {
 
         self.output =
             izip!(c_output.into_iter(), s_output.into_iter(), output_info.as_ref().cloned()).next();
-        self.left_overflow_button_id = id::Id::new(format!("left_overflow_button_{}", self.id()));
-        self.right_overflow_button_id = id::Id::new(format!("right_overflow_button_{}", self.id()));
-        self.center_overflow_button_id =
-            id::Id::new(format!("center_overflow_button_{}", self.id()));
-        self.left_overflow_popup_id = id::Id::new(format!("left_overflow_popup_{}", self.id()));
-        self.right_overflow_popup_id = id::Id::new(format!("right_overflow_popup_{}", self.id()));
-        self.center_overflow_popup_id = id::Id::new(format!("center_overflow_popup_{}", self.id()));
+        self.left_overflow_button_id = Id::new(format!("left_overflow_button_{}", self.id()));
+        self.right_overflow_button_id = Id::new(format!("right_overflow_button_{}", self.id()));
+        self.center_overflow_button_id = Id::new(format!("center_overflow_button_{}", self.id()));
+        self.left_overflow_popup_id = Id::new(format!("left_overflow_popup_{}", self.id()));
+        self.right_overflow_popup_id = Id::new(format!("right_overflow_popup_{}", self.id()));
+        self.center_overflow_popup_id = Id::new(format!("center_overflow_popup_{}", self.id()));
 
         let security_context_manager = self.shared.security_context_manager.borrow().clone();
         if let Err(err) =

@@ -2,8 +2,7 @@ use std::collections::HashMap;
 
 use crate::xdg_shell_wrapper::shared_state::GlobalState;
 use anyhow::anyhow;
-use cosmic::cosmic_config::{ConfigGet, CosmicConfigEntry};
-use cosmic::theme;
+use cosmic_config::{ConfigGet, CosmicConfigEntry};
 use cosmic_panel_config::{CosmicPanelConfig, CosmicPanelContainerConfig};
 use cosmic_theme::{Theme, ThemeMode};
 use notify::RecommendedWatcher;
@@ -21,9 +20,9 @@ enum ThemeUpdate {
     /// is the theme light or dark
     Mode(bool),
     /// dark theme bg change,
-    Dark(theme::CosmicTheme),
+    Dark(Theme),
     /// light theme bg change,
-    Light(theme::CosmicTheme),
+    Light(Theme),
 }
 
 pub fn watch_cosmic_theme(
@@ -66,31 +65,17 @@ pub fn watch_cosmic_theme(
 
     let entries_tx_clone = entries_tx.clone();
     let theme_watcher_light = config_light_helper
-        .watch(move |helper, _keys| match Theme::get_entry(helper) {
-            Ok(entry) => {
-                entries_tx_clone.send(ThemeUpdate::Light(entry)).unwrap();
-            },
-            Err((err, entry)) => {
-                for e in err {
-                    error!("Failed to get theme entry value: {:?}", e);
-                }
-                entries_tx_clone.send(ThemeUpdate::Light(entry)).unwrap();
-            },
+        .watch(move |helper, _keys| {
+            let theme = crate::theme::or_default(Theme::get_entry(helper), Theme::light_default);
+            entries_tx_clone.send(ThemeUpdate::Light(theme)).unwrap();
         })
         .map_err(|e| anyhow!(format!("{:?}", e)))?;
 
     let entries_tx_clone = entries_tx.clone();
     let theme_watcher_dark = config_dark_helper
-        .watch(move |helper, _keys| match Theme::get_entry(helper) {
-            Ok(entry) => {
-                entries_tx_clone.send(ThemeUpdate::Dark(entry)).unwrap();
-            },
-            Err((err, entry)) => {
-                for e in err {
-                    error!("Failed to get theme entry value: {:?}", e);
-                }
-                entries_tx_clone.send(ThemeUpdate::Dark(entry)).unwrap();
-            },
+        .watch(move |helper, _keys| {
+            let theme = crate::theme::or_default(Theme::get_entry(helper), Theme::dark_default);
+            entries_tx_clone.send(ThemeUpdate::Dark(theme)).unwrap();
         })
         .map_err(|e| anyhow!(format!("{:?}", e)))?;
 

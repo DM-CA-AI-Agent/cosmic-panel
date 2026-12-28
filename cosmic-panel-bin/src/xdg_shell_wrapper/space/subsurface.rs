@@ -7,7 +7,7 @@ use smithay::utils::{IsAlive, Logical, Point, Rectangle};
 use wayland_protocols::wp::fractional_scale::v1::client::wp_fractional_scale_v1::WpFractionalScaleV1;
 use wayland_protocols::wp::viewporter::client::wp_viewport::WpViewport;
 
-use crate::iced::elements::CosmicMappedInternal;
+use crate::elements::CosmicMappedInternal;
 
 /// Popup
 #[derive(Debug)]

@@ -1,13 +1,13 @@
 mod config_watching;
-mod iced;
+mod elements;
 mod minimize;
 mod notifications;
 mod space;
 mod space_container;
+mod theme;
 mod workspaces_dbus;
 mod xdg_shell_wrapper;
 
-use crate::iced::EVENT_LOOP_HANDLE;
 use crate::xdg_shell_wrapper::client_state::ClientState;
 use crate::xdg_shell_wrapper::run;
 use crate::xdg_shell_wrapper::server_state::ServerState;
@@ -24,7 +24,6 @@ use notifications::notifications_conn;
 use smithay::reexports::calloop;
 use smithay::reexports::wayland_server::backend::ClientId;
 use smithay::wayland::background_effect::BackgroundEffectState;
-use std::cell::RefCell;
 use std::collections::HashMap;
 use std::mem;
 use std::os::fd::{AsRawFd, OwnedFd};
@@ -114,8 +113,6 @@ fn main() -> Result<()> {
     let (calloop_tx, calloop_rx): (Sender<PanelCalloopMsg>, _) = calloop::channel::channel();
 
     let event_loop = calloop::EventLoop::try_new()?;
-    let handle = event_loop.handle();
-    let _ = EVENT_LOOP_HANDLE.with(move |l| l.set(RefCell::new(handle)));
 
     let mut space = space_container::SpaceContainer::new(
         config,

@@ -1,7 +1,7 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
-use crate::iced::elements::{CosmicMappedInternal, PanelSpaceElement, PopupMappedInternal};
+use crate::elements::{CosmicMappedInternal, PanelSpaceElement, PopupMappedInternal};
 
 use super::PanelSpace;
 use super::layout::OverflowSection;
@@ -29,7 +29,7 @@ use smithay::wayland::seat::WaylandFocus;
 pub(crate) enum PanelRenderElement {
     Wayland(WaylandSurfaceRenderElement<GlesRenderer>),
     Crop(CropRenderElement<WaylandSurfaceRenderElement<GlesRenderer>>),
-    Iced(MemoryRenderBufferRenderElement<GlesRenderer>),
+    Shell(MemoryRenderBufferRenderElement<GlesRenderer>),
 }
 
 impl smithay::backend::renderer::element::Element for PanelRenderElement {
@@ -37,7 +37,7 @@ impl smithay::backend::renderer::element::Element for PanelRenderElement {
         match self {
             Self::Wayland(e, ..) => e.id(),
             Self::Crop(e) => e.id(),
-            Self::Iced(e) => e.id(),
+            Self::Shell(e) => e.id(),
         }
     }
 
@@ -45,7 +45,7 @@ impl smithay::backend::renderer::element::Element for PanelRenderElement {
         match self {
             Self::Wayland(e, ..) => e.current_commit(),
             Self::Crop(e) => e.current_commit(),
-            Self::Iced(e) => e.current_commit(),
+            Self::Shell(e) => e.current_commit(),
         }
     }
 
@@ -53,7 +53,7 @@ impl smithay::backend::renderer::element::Element for PanelRenderElement {
         match self {
             Self::Wayland(e) => e.src(),
             Self::Crop(e) => e.src(),
-            Self::Iced(e) => e.src(),
+            Self::Shell(e) => e.src(),
         }
     }
 
@@ -62,7 +62,7 @@ impl smithay::backend::renderer::element::Element for PanelRenderElement {
             Self::Wayland(e) => e.geometry(scale),
             Self::Crop(e) => e.geometry(scale),
             // XXX hack don't know how else to avoid scaling twice
-            Self::Iced(e) => e.geometry(1.0.into()),
+            Self::Shell(e) => e.geometry(1.0.into()),
         }
     }
 }
@@ -80,7 +80,7 @@ impl RenderElement<GlesRenderer> for PanelRenderElement {
         match self {
             Self::Wayland(e, ..) => e.draw(frame, src, dst, damage, opaque_regions, cache),
             Self::Crop(e) => e.draw(frame, src, dst, damage, opaque_regions, cache),
-            Self::Iced(e) => e.draw(frame, src, dst, damage, opaque_regions, cache),
+            Self::Shell(e) => e.draw(frame, src, dst, damage, opaque_regions, cache),
         }
     }
 
@@ -88,7 +88,7 @@ impl RenderElement<GlesRenderer> for PanelRenderElement {
         match self {
             PanelRenderElement::Wayland(e, ..) => e.underlying_storage(renderer),
             PanelRenderElement::Crop(e) => e.underlying_storage(renderer),
-            PanelRenderElement::Iced(e) => e.underlying_storage(renderer),
+            PanelRenderElement::Shell(e) => e.underlying_storage(renderer),
         }
     }
 }
@@ -206,7 +206,7 @@ impl PanelSpace {
                                     1.0,
                                 )
                                 .into_iter()
-                                .map(PanelRenderElement::Iced)
+                                .map(PanelRenderElement::Shell)
                                 .collect::<Vec<_>>(),
                             );
                         }
@@ -263,8 +263,9 @@ impl PanelSpace {
                     let pos = e.with_program(|p| p.logical_pos);
                     e.render_elements(
                         renderer,
-                        // Round like the compositor does for the blur box, otherwise the two
-                        // disagree by a pixel at fractional scales.
+                        // Round like the compositor does for the blur box,
+                        // otherwise the two disagree by a pixel at fractional
+                        // scales.
                         Point::from((
                             (pos.0 as f64 * self.scale).round() as i32,
                             (pos.1 as f64 * self.scale).round() as i32,
@@ -273,7 +274,7 @@ impl PanelSpace {
                         1.0,
                     )
                     .into_iter()
-                    .map(PanelRenderElement::Iced)
+                    .map(PanelRenderElement::Shell)
                 }) {
                     elements.extend(bg);
                 };
@@ -452,17 +453,17 @@ impl PanelSpace {
             let mut elements: Vec<PanelRenderElement> = space
                 .elements()
                 .filter_map(|e| match e {
-                    crate::iced::elements::PopupMappedInternal::Popup(e) => {
+                    crate::elements::PopupMappedInternal::Popup(e) => {
                         // move to bg_render_element
                         bg_render_element = Some(
                             e.render_elements(renderer, (0, 0).into(), self.scale.into(), 1.0)
                                 .into_iter()
-                                .map(PanelRenderElement::Iced)
+                                .map(PanelRenderElement::Shell)
                                 .collect::<Vec<_>>(),
                         );
                         None
                     },
-                    crate::iced::elements::PopupMappedInternal::Window(w) => {
+                    crate::elements::PopupMappedInternal::Window(w) => {
                         let t = w.toplevel()?;
 
                         let loc = space
@@ -511,7 +512,7 @@ impl PanelSpace {
                             .collect::<Vec<_>>(),
                         )
                     },
-                    crate::iced::elements::PopupMappedInternal::_GenericCatcher(_) => None,
+                    crate::elements::PopupMappedInternal::_GenericCatcher(_) => None,
                 })
                 .flatten()
                 .collect();

@@ -28,7 +28,7 @@ use smithay::wayland::selection::primary_selection::{
 use smithay::wayland::selection::{SelectionHandler, SelectionSource, SelectionTarget};
 use tracing::{error, info, trace};
 
-use crate::iced::elements::target::SpaceTarget;
+use crate::elements::target::SpaceTarget;
 use crate::xdg_shell_wrapper::shared_state::GlobalState;
 use crate::xdg_shell_wrapper::space::WrapperSpace;
 use crate::xdg_shell_wrapper::util::write_and_attach_buffer;

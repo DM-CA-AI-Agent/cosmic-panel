@@ -1,10 +1,14 @@
 pub mod background;
+mod element;
 pub mod overflow_button;
 pub mod overflow_popup;
+mod paint;
+mod press;
 pub mod target;
 use target::SpaceTarget;
 
 use std::borrow::Cow;
+use std::sync::Arc;
 
 use crate::space::Spacer;
 use background::BackgroundElement;
@@ -15,6 +19,16 @@ use smithay::desktop::space::SpaceElement;
 use smithay::space_elements;
 use smithay::wayland::seat::WaylandFocus;
 use smithay::wayland::shell::xdg::ToplevelSurface;
+
+/// Names an overflow button or popup of a panel.
+#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+pub struct Id(Arc<str>);
+
+impl Id {
+    pub fn new(name: impl Into<Arc<str>>) -> Self {
+        Self(name.into())
+    }
+}
 
 pub trait PanelSpaceElement
 where

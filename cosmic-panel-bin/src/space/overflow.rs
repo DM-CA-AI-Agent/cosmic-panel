@@ -1,8 +1,8 @@
+use crate::elements::Id;
 use anyhow::bail;
 use cctk::sctk::shell::xdg::{XdgPositioner, popup};
 use cctk::wayland_client::protocol::wl_seat::WlSeat;
 use cctk::wayland_client::{Proxy, QueueHandle};
-use cosmic::iced::id;
 
 use cosmic_panel_config::PanelAnchor;
 use sctk::compositor::Region;
@@ -14,7 +14,7 @@ use smithay::utils::{Rectangle, Size};
 use smithay::{self};
 use wayland_protocols::xdg::shell::client::xdg_positioner::{self, Anchor, Gravity};
 
-use crate::iced::elements::{CosmicMappedInternal, PopupMappedInternal};
+use crate::elements::{CosmicMappedInternal, PopupMappedInternal};
 use crate::xdg_shell_wrapper::shared_state::GlobalState;
 use crate::xdg_shell_wrapper::space::{PanelPopup, WrapperPopupState};
 use crate::xdg_shell_wrapper::wp_fractional_scaling::FractionalScalingManager;
@@ -26,7 +26,7 @@ use super::layout::OverflowSection;
 impl PanelSpace {
     pub fn toggle_overflow_popup(
         &mut self,
-        element_id: id::Id,
+        element_id: Id,
         compositor_state: &sctk::compositor::CompositorState,
         fractional_scale_manager: Option<&FractionalScalingManager>,
         viewport: Option<&ViewporterState>,
@@ -80,7 +80,10 @@ impl PanelSpace {
                 | xdg_positioner::ConstraintAdjustment::SlideY,
         );
         positioner.set_offset(offset.0, offset.1);
-        positioner.set_reactive();
+        // Only compositors with xdg_wm_base 3 or newer know this request.
+        if positioner.version() >= 3 {
+            positioner.set_reactive();
+        }
 
         positioner.set_size(popup_bbox.size.w.max(1), popup_bbox.size.h.max(1));
         let c_popup = popup::Popup::from_surface(
@@ -115,7 +118,7 @@ impl PanelSpace {
         // must be done after role is assigned as popup
         c_wl_surface.commit();
         let blur_surface = if let Some(blur_manager) = self.blur_manager.as_ref()
-            && self.colors.theme.cosmic().frosted_applets
+            && self.colors.theme.frosted_applets
         {
             let b = blur_manager.get_background_effect(c_popup.wl_surface(), &self.qh, ());
             let region = Region::new(compositor_state).unwrap();
@@ -126,11 +129,11 @@ impl PanelSpace {
             None
         };
 
-        let cosmic = self.colors.theme.cosmic();
+        let cosmic = &self.colors.theme;
         let radius_m = cosmic.corner_radii.radius_m;
 
         let corner_radius = if let Some(corner_radius) = self.corner_radius_manager.as_ref()
-            && self.colors.theme.cosmic().frosted_applets
+            && self.colors.theme.frosted_applets
             && corner_radius.version() >= 2
         {
             let c = corner_radius.get_corner_radius_surface(c_popup.xdg_surface(), &self.qh, ());
@@ -178,7 +181,7 @@ impl PanelSpace {
 
     fn overflow_elements_for_id(
         &self,
-        element_id: &id::Id,
+        element_id: &Id,
     ) -> (Option<(CosmicMappedInternal, OverflowSection)>, Option<PopupMappedInternal>) {
         let element = self.space.elements().find_map(|e| match e {
             CosmicMappedInternal::OverflowButton(b) => b.with_program(|p| {

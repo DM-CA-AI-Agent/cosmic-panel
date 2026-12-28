@@ -283,7 +283,6 @@ impl KeyboardTarget<GlobalState> for SpaceTarget {
     }
 }
 
-// TODO Iced touch events
 impl TouchTarget<GlobalState> for SpaceTarget {
     fn down(
         &self,
